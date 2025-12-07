@@ -17,9 +17,13 @@ public class DrawIoAddRectangleTest {
     public void setUp() {
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--disable-gpu", "--no-sandbox", "--start-maximized", "--window-size=1920,1080");
-        options.addArguments("--disable-extensions"); // отключить ad-blockers
+        options.addArguments("--disable-extensions");
+        options.addArguments("--disable-dev-shm-usage");
         options.setExperimentalOption("useAutomationExtension", false);
         options.setExperimentalOption("excludeSwitches", new String[]{"enable-automation"});
+        if (System.getenv("CI") != null) {
+            options.addArguments("--headless=new");
+        }
 
         driver = new ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(60)); // увеличено до 60 сек
