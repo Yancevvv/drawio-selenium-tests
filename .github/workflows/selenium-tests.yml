@@ -2,16 +2,34 @@ name: Selenium Tests
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master, develop ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, master ]
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
+    services:
+      drawio:
+        image: jgraph/drawio:latest
+        ports:
+          - 8080:8080
+        options: >-
+          --health-cmd="curl -f http://localhost:8080 || exit 1"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=15
+          --health-start-period=90s
+        volumes:
+          - ${{ github.workspace }}/drawio/comprehension.js:/usr/local/tomcat/webapps/draw/plugins/comprehension.js:ro
+          - ${{ github.workspace }}/drawio/PreConfig.js:/usr/local/tomcat/webapps/draw/js/PreConfig.js:ro
+        env:
+          DRAWIO_CUSTOM_PLUGINS: "true"
+          DRAWIO_PLUGINS: "comprehension"
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 21
@@ -20,21 +38,36 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Cache Maven packages
-        uses: actions/cache@v4
+      - name: Set up Chrome
+        uses: browser-actions/setup-chrome@v1
         with:
-          path: ~/.m2/repository
-          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            ${{ runner.os }}-maven-
+          chrome-version: 'latest'
 
-      - name: Install Chrome
+      - name: Wait for Draw.io
         run: |
-          sudo apt update
-          wget -O chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-          sudo apt install -y ./chrome.deb
+          echo "Waiting for Draw.io..."
+          for i in {1..45}; do
+            if curl -s http://localhost:8080 > /dev/null; then
+              echo "✓ Draw.io ready"
+              break
+            fi
+            echo "Waiting... ($i/45)"
+            sleep 2
+          done
+          curl -s http://localhost:8080 || { echo "✗ Failed"; exit 1; }
 
-      - name: Run tests with Maven
-        run: mvn -B test
+      - name: Run tests
+        run: mvn clean test -Ddrawio.url=http://localhost:8080
         env:
-          CI: true
+          DRAWIO_URL: http://localhost:8080
+          CI: "true"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ github.run_id }}
+          path: |
+            target/surefire-reports/
+            target/screenshots/
+          retention-days: 7

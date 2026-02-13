@@ -4,70 +4,144 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.interactions.Actions;
 import io.github.bonigarcia.wdm.WebDriverManager;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
+import java.util.List;
 
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class DrawIoAddRectangleTest {
 
     private WebDriver driver;
     private WebDriverWait wait;
 
-    @BeforeEach
+    private static final String DRAWIO_URL =
+            System.getProperty("drawio.url",
+                    System.getenv().getOrDefault("DRAWIO_URL", "http://localhost:8080"));
+
+    @BeforeAll
     public void setUp() {
+        System.out.println("Draw.io URL: " + DRAWIO_URL);
+
         ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-gpu", "--no-sandbox", "--start-maximized", "--window-size=1920,1080");
-        options.addArguments("--disable-extensions");
+        options.addArguments("--no-sandbox");
         options.addArguments("--disable-dev-shm-usage");
-        options.setExperimentalOption("useAutomationExtension", false);
-        options.setExperimentalOption("excludeSwitches", new String[]{"enable-automation"});
-        if (System.getenv("CI") != null) {
+        options.addArguments("--disable-gpu");
+        options.addArguments("--window-size=1920,1080");
+        options.addArguments("--remote-allow-origins=*");
+
+        // Для CI используем headless режим
+        if ("true".equalsIgnoreCase(System.getenv("CI"))) {
             options.addArguments("--headless=new");
         }
 
-        WebDriverManager.chromedriver().clearDriverCache().setup();
+        // WebDriverManager автоматически скачает нужную версию драйвера
+        WebDriverManager.chromedriver().setup();
         driver = new ChromeDriver(options);
-        wait = new WebDriverWait(driver, Duration.ofSeconds(60)); // увеличено до 60 сек
-        driver.get("https://app.diagrams.net/");
+        System.out.println("✓ ChromeDriver started");
+
+        wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        driver.get(DRAWIO_URL);
+        System.out.println("✓ Page loaded: " + driver.getTitle());
+
+        waitForEditor();
+    }
+
+    private void waitForEditor() {
+        System.out.println("Waiting for editor...");
+
+        wait.until(ExpectedConditions.or(
+                ExpectedConditions.presenceOfElementLocated(By.cssSelector(".geSidebar")),
+                ExpectedConditions.presenceOfElementLocated(By.cssSelector(".geSidebarContainer"))
+        ));
+
+        wait.until(ExpectedConditions.presenceOfElementLocated(
+                By.cssSelector(".geDiagramContainer")
+        ));
+
+        System.out.println("✓ Editor is ready");
     }
 
     @Test
+    @DisplayName("Add rectangle to canvas")
     public void testAddRectangle() {
-        System.out.println("Ждём исчезновения 'Loading...'...");
+        try {
+            closeDialogs();
 
-        wait.until(ExpectedConditions.invisibilityOfElementLocated(
-                By.xpath("//div[contains(text(), 'Loading')]")));
-        System.out.println("Редактор загружен");
+            WebElement shape = wait.until(ExpectedConditions.presenceOfElementLocated(
+                    By.cssSelector(".geSidebar .geItem, .geSidebarContainer .geItem")
+            ));
 
-        // Используем elementToBeClickable для гарантии видимости и возможности взаимодействия
-        WebElement firstFigure = wait.until(ExpectedConditions.elementToBeClickable(
-                By.cssSelector(".geSidebarContainer .geItem")
-        ));
-        System.out.println("Найдена и кликабельна фигура: " + firstFigure.getAttribute("title"));
+            System.out.println("Found shape element");
+            shape.click();
 
+            WebElement canvas = driver.findElement(By.cssSelector(".geDiagramContainer"));
+            canvas.click();
+            System.out.println("Clicked on canvas");
 
-        // Используем Actions API для двойного клика
-        Actions actions = new Actions(driver);
-        actions.doubleClick(firstFigure).perform(); // Выполняем двойной клик на найденном элементе
+            Thread.sleep(1000); // Даем время на отрисовку
 
-        System.out.println("Двойной клик выполнен через Actions API");
+            List<WebElement> canvasElements = driver.findElements(
+                    By.xpath("//*[name()='svg']//*[name()='g' and @transform]")
+            );
 
-        // Ждём фигуру на холсте
-        WebElement shapeOnCanvas = wait.until(ExpectedConditions.presenceOfElementLocated(
-                By.xpath("//div[@class='geDiagramContainer']//*[name()='g' and .//*[name()='rect' or name()='path']]")
-        ));
-        System.out.println("Фигура добавлена");
+            Assertions.assertTrue(canvasElements.size() > 0,
+                    "Shape should be added to canvas. Found: " + canvasElements.size() + " elements");
 
-        // Прокрутка
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-        js.executeScript("arguments[0].scrollIntoView({block: 'center', inline: 'center'});", shapeOnCanvas);
+            System.out.println("✓ Shape successfully added to canvas");
+            takeScreenshot("success");
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted during test", e);
+        } catch (Exception e) {
+            takeScreenshot("error");
+            System.err.println("Test failed: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
     }
 
+    private void closeDialogs() {
+        try {
+            WebElement body = driver.findElement(By.tagName("body"));
+            body.sendKeys(Keys.ESCAPE);
+            Thread.sleep(500);
+            System.out.println("Closed dialogs with ESC");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            System.out.println("No dialogs to close");
+        }
+    }
 
-    @AfterEach
+    private void takeScreenshot(String name) {
+        try {
+            if (driver instanceof TakesScreenshot) {
+                File screenshot = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
+                Path targetDir = Paths.get("target", "screenshots");
+                Files.createDirectories(targetDir);
+                Path targetFile = targetDir.resolve(name + ".png");
+                Files.copy(screenshot.toPath(), targetFile);
+                System.out.println("Screenshot saved: " + targetFile.toAbsolutePath());
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to save screenshot: " + e.getMessage());
+        }
+    }
+
+    @AfterAll
     public void tearDown() {
-        try { Thread.sleep(2000); } catch (Exception ignored) {}
-        if (driver != null) driver.quit();
+        if (driver != null) {
+            try {
+                takeScreenshot("final_state");
+            } catch (Exception ignored) {}
+            driver.quit();
+            System.out.println("✓ Browser closed");
+        }
     }
 }

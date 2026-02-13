@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  drawio:
+    build: ./drawio
+    container_name: drawio-comprehension
+    ports:
+      - "8080:8080"
+    environment:
+      - DRAWIO_CUSTOM_PLUGINS=true
+      - DRAWIO_PLUGINS=comprehension
+    volumes:
+      - ./drawio/comprehension.js:/usr/local/tomcat/webapps/draw/plugins/comprehension.js:ro
+      - ./drawio/PreConfig.js:/usr/local/tomcat/webapps/draw/js/PreConfig.js:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 90s  # Draw.io может долго стартовать при первом запуске

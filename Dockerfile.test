@@ -1,0 +1,13 @@
+FROM maven:3.9.6-eclipse-temurin-21 AS builder
+
+WORKDIR /app
+
+# Копируем зависимости
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Копируем исходный код
+COPY src ./src
+
+# Запускаем тесты
+CMD ["mvn", "clean", "test", "-Ddrawio.url=http://drawio:8080", "-Dselenium.hub.url=http://selenium:4444/wd/hub"]
