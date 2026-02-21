@@ -1,9 +1,11 @@
 FROM jgraph/drawio:latest
 
 # Копируем плагин
-COPY comprehension.js /usr/local/tomcat/webapps/draw/plugins/
+COPY --chown=tomcat:tomcat comprehension.js /usr/local/tomcat/webapps/draw/plugins/
 
-# Копируем PreConfig.js в правильное место
-COPY PreConfig.js /usr/local/tomcat/webapps/draw/js/PreConfig.js
+COPY --chown=tomcat:tomcat PreConfig.js /usr/local/tomcat/webapps/draw/js/PreConfig.js
+COPY --chown=tomcat:tomcat PreConfig.js /usr/local/tomcat/webapps/draw/PreConfig.js
 
-EXPOSE 8080 8443
+USER root
+RUN chmod 644 /usr/local/tomcat/webapps/draw/plugins/comprehension.js
+USER tomcat

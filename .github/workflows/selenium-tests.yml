@@ -11,11 +11,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Сначала скачиваем код, чтобы появились файлы для Docker
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Теперь запускаем Docker Compose
       - name: Start Draw.io via Docker Compose
         run: docker compose up -d
 
@@ -30,11 +28,9 @@ jobs:
         with:
           chrome-version: 'latest'
 
-      # 3. Ждем готовности (Healthcheck из compose не блокирует выполнение шагов CI)
       - name: Wait for Draw.io
         run: |
           echo "Waiting for Draw.io to be healthy..."
-          # Используем docker inspect, чтобы проверить статус healthcheck из вашего compose
           for i in {1..60}; do
             STATUS=$(docker inspect --format='{{.State.Health.Status}}' drawio-comprehension)
             if [ "$STATUS" == "healthy" ]; then
@@ -49,9 +45,9 @@ jobs:
           exit 1
 
       - name: Run tests
-        run: mvn clean test -Ddrawio.url=http://localhost:8080
+        run: mvn clean test -Ddrawio.url=http://localhost:8080/draw/?plugins=comprehension
         env:
-          DRAWIO_URL: http://localhost:8080
+          DRAWIO_URL: http://localhost:8080/draw/?plugins=comprehension
           CI: "true"
 
       - name: Upload test reports

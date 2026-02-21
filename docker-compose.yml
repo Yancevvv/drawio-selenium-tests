@@ -1,21 +1,42 @@
+# drawio-selenium-tests/docker-compose.yml
 version: '3.8'
 
 services:
   drawio:
-    build: ./drawio
-    container_name: drawio-comprehension
+    build:
+      context: ./drawio          
+      dockerfile: Dockerfile    
+    container_name: drawio
     ports:
       - "8080:8080"
     environment:
       - DRAWIO_CUSTOM_PLUGINS=true
-      - DRAWIO_PLUGINS=comprehension
+      - 'DRAWIO_CONFIG={"plugins": ["plugins/comprehension.js"]}'
     volumes:
       - ./drawio/comprehension.js:/usr/local/tomcat/webapps/draw/plugins/comprehension.js:ro
       - ./drawio/PreConfig.js:/usr/local/tomcat/webapps/draw/js/PreConfig.js:ro
+    user: "tomcat:tomcat"
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 90s  # Draw.io может долго стартовать при первом запуске
+
+  # Сервис с Selenium Grid
+  selenium:
+    image: selenium/standalone-chrome:latest
+    container_name: selenium
+    ports:
+      - "4444:4444"
+      - "7900:7900" # VNC для отладки
+    shm_size: 2gb
+    restart: unless-stopped
+
+  # Сервис для запуска тестов
+  tests:
+    build:
+      context: .                # <-- Контекст для тестового образа — текущая папка
+      dockerfile: Dockerfile.test
+    container_name: drawio-tests
+    depends_on:
+      - drawio
+      - selenium
+    environment:
+      - DRAWIO_URL=http://drawio:8080/draw/?plugins=comprehension
+      - SELENIUM_HUB_URL=http://selenium:4444/wd/hub

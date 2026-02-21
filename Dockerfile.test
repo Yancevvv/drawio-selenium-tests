@@ -10,4 +10,4 @@ RUN mvn dependency:go-offline -B
 COPY src ./src
 
 # Запускаем тесты
-CMD ["mvn", "clean", "test", "-Ddrawio.url=http://drawio:8080", "-Dselenium.hub.url=http://selenium:4444/wd/hub"]
+CMD ["mvn", "clean", "test", "-Ddrawio.url=http://drawio:8080/draw/?plugins=comprehension", "-Dselenium.hub.url=http://selenium:4444/wd/hub"]

@@ -21,7 +21,7 @@ public class DrawIoAddRectangleTest {
 
     private static final String DRAWIO_URL =
             System.getProperty("drawio.url",
-                    System.getenv().getOrDefault("DRAWIO_URL", "http://localhost:8080"));
+                    System.getenv().getOrDefault("DRAWIO_URL", "http://localhost:8080/draw/?plugins=comprehension"));
 
     @BeforeAll
     public void setUp() {
@@ -39,14 +39,13 @@ public class DrawIoAddRectangleTest {
             options.addArguments("--headless=new");
         }
 
-        // WebDriverManager автоматически скачает нужную версию драйвера
         WebDriverManager.chromedriver().setup();
         driver = new ChromeDriver(options);
-        System.out.println("✓ ChromeDriver started");
+        System.out.println("ChromeDriver started");
 
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         driver.get(DRAWIO_URL);
-        System.out.println("✓ Page loaded: " + driver.getTitle());
+        System.out.println("Page loaded: " + driver.getTitle());
 
         waitForEditor();
     }
@@ -63,12 +62,116 @@ public class DrawIoAddRectangleTest {
                 By.cssSelector(".geDiagramContainer")
         ));
 
-        System.out.println("✓ Editor is ready");
+        System.out.println("Editor is ready");
     }
+
+    private void verifyPluginLoaded() {
+        System.out.println("\n=== Plugin Diagnostics ===");
+        
+        // 1. Проверяем наличие тега <script> с плагином
+        List<WebElement> pluginScripts = driver.findElements(
+            By.xpath("//script[contains(@src, 'comprehension.js')]"));
+        
+        if (!pluginScripts.isEmpty()) {
+            System.out.println("Plugin script tag FOUND (" + pluginScripts.size() + " found)");
+            for (WebElement script : pluginScripts) {
+                String src = script.getAttribute("src");
+                System.out.println("   → " + src);
+            }
+        } else {
+            System.out.println("Plugin script tag NOT FOUND in DOM");
+            
+            // Дополнительная диагностика: проверяем все скрипты
+            List<WebElement> allScripts = driver.findElements(By.tagName("script"));
+            System.out.println("   Total script tags: " + allScripts.size());
+            
+            // Показываем первые 15 скриптов для анализа
+            int maxToShow = Math.min(15, allScripts.size());
+            for (int i = 0; i < maxToShow; i++) {
+                String src = allScripts.get(i).getAttribute("src");
+                if (src != null && !src.trim().isEmpty()) {
+                    System.out.println("   [" + (i+1) + "] " + src.substring(0, Math.min(80, src.length())));
+                }
+            }
+        }
+        
+        // 2. Проверяем через JavaScript, загрузился ли плагин в глобальную область
+        try {
+            Boolean pluginInWindow = (Boolean) ((JavascriptExecutor) driver).executeScript(
+                "return typeof window.comprehension !== 'undefined' || " +
+                "typeof window.ComprehensionPlugin !== 'undefined' || " +
+                "(typeof window.Draw !== 'undefined' && window.Draw.plugins && window.Draw.plugins.comprehension);"
+            );
+            
+            if (Boolean.TRUE.equals(pluginInWindow)) {
+                System.out.println("Plugin JavaScript object detected in window scope");
+                
+                // Дополнительная информация о типе объекта
+                String pluginType = (String) ((JavascriptExecutor) driver).executeScript(
+                    "if (typeof window.comprehension !== 'undefined') return 'window.comprehension (' + typeof window.comprehension + ')'; " +
+                    "if (typeof window.ComprehensionPlugin !== 'undefined') return 'window.ComprehensionPlugin (' + typeof window.ComprehensionPlugin + ')'; " +
+                    "if (window.Draw && window.Draw.plugins && window.Draw.plugins.comprehension) return 'Draw.plugins.comprehension'; " +
+                    "return 'unknown';"
+                );
+                System.out.println("   Plugin type: " + pluginType);
+                
+            } else {
+                System.out.println("Plugin JavaScript object NOT found in window scope");
+                
+                // Диагностика: какие глобальные переменные содержат "comprehension"
+                @SuppressWarnings("unchecked")
+                List<String> matchingGlobals = (List<String>) ((JavascriptExecutor) driver).executeScript(
+                    "return Object.keys(window).filter(key => key.toLowerCase().includes('comprehension'));"
+                );
+                
+                if (matchingGlobals != null && !matchingGlobals.isEmpty()) {
+                    System.out.println("   Similar global variables found:");
+                    for (String varName : matchingGlobals) {
+                        System.out.println("     → " + varName);
+                    }
+                } else {
+                    System.out.println("   No global variables containing 'comprehension' found");
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error checking window scope: " + e.getMessage());
+        }
+        
+        // 3. Проверяем консоль браузера на ошибки загрузки
+        try {
+            @SuppressWarnings("unchecked")
+            List<Object> logs = (List<Object>) ((JavascriptExecutor) driver).executeScript(
+                "return window.PluginLogger ? window.PluginLogger.getReport() : [];"
+            );
+            
+            if (logs != null && !logs.isEmpty()) {
+                System.out.println("Plugin logger found with " + logs.size() + " entries");
+                int errorCount = 0;
+                for (int i = 0; i < Math.min(5, logs.size()); i++) {
+                    System.out.println("   [" + i + "] " + logs.get(i));
+                }
+            } else {
+                System.out.println("Plugin logger not available (normal if PreConfig.js not loaded)");
+            }
+        } catch (Exception e) {
+            
+        }
+        
+        System.out.println("==========================\n");
+    }   
 
     @Test
     @DisplayName("Add rectangle to canvas")
     public void testAddRectangle() {
+        // Добавляем задержку для полной загрузки плагинов
+        try {
+            Thread.sleep(3000); // Дать время на асинхронную загрузку плагинов
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        
+        // Выполняем расширенную диагностику
+        verifyPluginLoaded();
         try {
             closeDialogs();
 

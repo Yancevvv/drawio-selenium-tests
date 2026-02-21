@@ -64,7 +64,6 @@ if ($retryCount -eq $maxRetries) {
     exit 1
 }
 
-# Run tests with WebDriverManager (no Selenium container needed!)
 Write-Host ""
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "   Running Tests (local ChromeDriver)" -ForegroundColor Cyan
@@ -72,12 +71,10 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 
 # Устанавливаем переменные окружения (тест читает из них)
-$env:DRAWIO_URL = "http://localhost:8080"
+$env:DRAWIO_URL = "http://localhost:8080/draw/?plugins=comprehension"
 $env:CI = "false"
 
-# КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: заключаем параметры в ОДИНАРНЫЕ кавычки для корректной передачи в PowerShell
-#mvn clean test '-Ddrawio.url=http://localhost:8080' '-Dmaven.wagon.http.ssl.insecure=true' '-Dmaven.wagon.http.ssl.allowall=true'
-mvn '-Dmaven.wagon.http.ssl.insecure=true' '-Dmaven.wagon.http.ssl.allowall=true' '-Dmaven.wagon.http.ssl.ignore.validity.dates=true' clean test '-Ddrawio.url=http://localhost:8080'
+mvn '-Dmaven.wagon.http.ssl.insecure=true' '-Dmaven.wagon.http.ssl.allowall=true' '-Dmaven.wagon.http.ssl.ignore.validity.dates=true' clean test '-Ddrawio.url=http://localhost:8080/draw/?plugins=comprehension'
 $exitCode = $LASTEXITCODE
 
 Write-Host ""
