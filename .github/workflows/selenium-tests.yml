@@ -32,7 +32,7 @@ jobs:
         run: |
           echo "Waiting for Draw.io to be healthy..."
           for i in {1..60}; do
-            STATUS=$(docker inspect --format='{{.State.Health.Status}}' drawio-comprehension)
+            STATUS=$(docker inspect --format='{{.State.Health.Status}}' drawio 2>/dev/null || echo "missing")
             if [ "$STATUS" == "healthy" ]; then
               echo "✓ Draw.io is healthy!"
               exit 0
@@ -41,8 +41,18 @@ jobs:
             sleep 3
           done
           echo "✗ Draw.io failed to become healthy"
-          docker logs drawio-comprehension
+          docker logs drawio --tail=50
           exit 1
+
+      - name: Check container status
+        if: failure()
+        run: |
+          echo "=== All running containers ==="
+          docker ps -a
+          echo "=== Draw.io logs ==="
+          docker logs drawio --tail=100
+          echo "=== Selenium logs ==="
+          docker logs selenium --tail=50
 
       - name: Run tests
         run: mvn clean test -Ddrawio.url=http://localhost:8080/draw/?plugins=comprehension
