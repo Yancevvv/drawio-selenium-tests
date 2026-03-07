@@ -55,6 +55,7 @@ jobs:
         env:
           DRAWIO_URL: http://localhost:8080/draw/?plugins=comprehension
           CI: "true"
+          CHROME_OPTIONS: "--headless=new --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1920,1080"
 
       - name: Upload test reports
         if: always()

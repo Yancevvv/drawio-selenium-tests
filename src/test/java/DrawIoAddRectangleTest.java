@@ -34,14 +34,23 @@ public class DrawIoAddRectangleTest {
         options.addArguments("--window-size=1920,1080");
         options.addArguments("--remote-allow-origins=*");
 
-        // Для CI используем headless режим
+        options.addArguments("--disable-blink-features=AutomationControlled");
+        options.addArguments("--disable-web-security");
+        options.addArguments("--allow-running-insecure-content");
+
+        options.addArguments("user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.7632.116 Safari/537.36");
+
         if ("true".equalsIgnoreCase(System.getenv("CI"))) {
             options.addArguments("--headless=new");
+            options.addArguments("--force-device-scale-factor=1");
+            System.out.println("Running in headless mode");
         }
 
         WebDriverManager.chromedriver().setup();
         driver = new ChromeDriver(options);
         System.out.println("ChromeDriver started");
+
+        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
 
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         driver.get(DRAWIO_URL);
