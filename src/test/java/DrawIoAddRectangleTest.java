@@ -5,6 +5,7 @@ import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import io.github.bonigarcia.wdm.WebDriverManager;
+import org.openqa.selenium.interactions.Actions;
 
 import java.io.File;
 import java.nio.file.Files;
@@ -53,8 +54,6 @@ public class DrawIoAddRectangleTest {
         driver = new ChromeDriver(options);
         driver.manage().window().setSize(new Dimension(1920, 1080));
         System.out.println("ChromeDriver started");
-
-        driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(10));
 
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         driver.get(DRAWIO_URL);
@@ -177,13 +176,17 @@ public class DrawIoAddRectangleTest {
 
     private void openSidebar() {
         System.out.println("Attempting to open sidebar...");
-        
+
         // Вариант 1: через комбинацию клавиш (Ctrl+Shift+K)
         try {
             Actions actions = new Actions(driver);
             actions.sendKeys(Keys.chord(Keys.CONTROL, Keys.SHIFT, "k")).perform();
             System.out.println("Sent Ctrl+Shift+K to open sidebar");
-            Thread.sleep(1000);
+            Thread.sleep(1000); 
+        } catch (InterruptedException e) {
+            // Обрабатываем прерывание потока
+            Thread.currentThread().interrupt();
+            System.out.println("Interrupted while sleeping after Ctrl+Shift+K");
         } catch (Exception e) {
             System.out.println("Failed to send Ctrl+Shift+K: " + e.getMessage());
         }
@@ -197,6 +200,10 @@ public class DrawIoAddRectangleTest {
                 System.out.println("Clicked sidebar toggle button");
                 Thread.sleep(1000);
             }
+        } catch (InterruptedException e) {
+            // Обрабатываем прерывание потока
+            Thread.currentThread().interrupt();
+            System.out.println("Interrupted while sleeping after clicking sidebar toggle");
         } catch (Exception e) {
             System.out.println("No sidebar toggle button found");
         }
@@ -228,7 +235,7 @@ public class DrawIoAddRectangleTest {
         
         // Проверка видимости элементов
         try {
-            boolean canvasVisible = driver(By.cssSelector(".geDiagramContainer")).isDisplayed();
+            boolean canvasVisible = driver.findElement(By.cssSelector(".geDiagramContainer")).isDisplayed();
             System.out.println("Canvas visible: " + canvasVisible);
         } catch (Exception e) {
             System.out.println("Canvas not found or not visible");
@@ -274,7 +281,11 @@ public class DrawIoAddRectangleTest {
                 canvas.sendKeys("r"); // 'r' для прямоугольника
                 
                 // Ждем, пока инструмент активируется
-                Thread.sleep(500);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
             }
             
             // Клик на холст для создания фигуры
@@ -282,7 +293,11 @@ public class DrawIoAddRectangleTest {
             canvas.click();
             System.out.println("Clicked on canvas");
             
-            Thread.sleep(1000);
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             
             // Проверка добавления фигуры
             List<WebElement> canvasElements = driver.findElements(
@@ -292,7 +307,7 @@ public class DrawIoAddRectangleTest {
             Assertions.assertTrue(canvasElements.size() > 0,
                     "Shape should be added to canvas. Found: " + canvasElements.size() + " elements");
             
-            System.out.println("✓ Shape successfully added to canvas");
+            System.out.println("Shape successfully added to canvas");
             takeScreenshot("success");
             
         } catch (Exception e) {
