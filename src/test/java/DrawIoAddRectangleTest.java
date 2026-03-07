@@ -60,7 +60,9 @@ public class DrawIoAddRectangleTest {
         driver.get(DRAWIO_URL);
         System.out.println("Page loaded: " + driver.getTitle());
 
+        printEditorState();
         waitForEditor();
+        printEditorState();
     }
 
     private void waitForEditor() {
@@ -171,6 +173,68 @@ public class DrawIoAddRectangleTest {
         }
         
         System.out.println("==========================\n");
+    }
+
+    private void openSidebar() {
+        System.out.println("Attempting to open sidebar...");
+        
+        // Вариант 1: через комбинацию клавиш (Ctrl+Shift+K)
+        try {
+            Actions actions = new Actions(driver);
+            actions.sendKeys(Keys.chord(Keys.CONTROL, Keys.SHIFT, "k")).perform();
+            System.out.println("Sent Ctrl+Shift+K to open sidebar");
+            Thread.sleep(1000);
+        } catch (Exception e) {
+            System.out.println("Failed to send Ctrl+Shift+K: " + e.getMessage());
+        }
+        
+        // Вариант 2: через кнопку открытия сайдбара 
+        try {
+            WebElement sidebarToggle = driver.findElement(
+                By.cssSelector(".geSidebarToggle, .geSidebarOpenButton, [title='Open sidebar']"));
+            if (sidebarToggle.isDisplayed() && sidebarToggle.isEnabled()) {
+                sidebarToggle.click();
+                System.out.println("Clicked sidebar toggle button");
+                Thread.sleep(1000);
+            }
+        } catch (Exception e) {
+            System.out.println("No sidebar toggle button found");
+        }
+        
+        // Проверка результата
+        boolean isSidebarVisible = driver.findElements(By.cssSelector(".geSidebar, .geSidebarContainer")).size() > 0;
+        System.out.println("Sidebar visible after attempt: " + isSidebarVisible);
+        
+        if (!isSidebarVisible) {
+            System.out.println("Sidebar still not visible. Taking diagnostic screenshot...");
+            takeScreenshot("sidebar-not-visible");
+        }
+    }
+
+    private void printEditorState() {
+        System.out.println("\n=== Editor State ===");
+        
+        // Проверка сайдбара
+        boolean sidebarExists = driver.findElements(By.cssSelector(".geSidebar, .geSidebarContainer")).size() > 0;
+        System.out.println("Sidebar exists: " + sidebarExists);
+        
+        // Проверка размера окна
+        Dimension size = driver.manage().window().getSize();
+        System.out.println("Window size: " + size.getWidth() + "x" + size.getHeight());
+        
+        // Проверка элементов редактора
+        System.out.println("Editor elements count: " + 
+            driver.findElements(By.cssSelector(".geEditor, .geDiagramContainer")).size());
+        
+        // Проверка видимости элементов
+        try {
+            boolean canvasVisible = driver(By.cssSelector(".geDiagramContainer")).isDisplayed();
+            System.out.println("Canvas visible: " + canvasVisible);
+        } catch (Exception e) {
+            System.out.println("Canvas not found or not visible");
+        }
+        
+        System.out.println("====================\n");
     }   
 
     @Test
@@ -178,42 +242,59 @@ public class DrawIoAddRectangleTest {
     public void testAddRectangle() {
         // Добавляем задержку для полной загрузки плагинов
         try {
-            Thread.sleep(3000); // Дать время на асинхронную загрузку плагинов
+            Thread.sleep(3000);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
         
-        // Выполняем расширенную диагностику
         verifyPluginLoaded();
+        
         try {
             closeDialogs();
-
-            WebElement shape = wait.until(ExpectedConditions.presenceOfElementLocated(
-                    By.cssSelector(".geSidebar .geItem, .geSidebarContainer .geItem")
-            ));
-
-            System.out.println("Found shape element");
-            shape.click();
-
+            
+            // Попытка открыть сайдбар
+            openSidebar();
+            
+            // Проверка наличия сайдбара
+            boolean sidebarExists = driver.findElements(By.cssSelector(".geSidebar, .geSidebarContainer")).size() > 0;
+            
+            if (sidebarExists) {
+                // Стандартный метод (через сайдбар)
+                WebElement shape = wait.until(ExpectedConditions.elementToBeClickable(
+                        By.cssSelector(".geSidebar .geItem, .geSidebarContainer .geItem")
+                ));
+                System.out.println("Found shape element in sidebar");
+                shape.click();
+            } else {
+                // Альтернативный метод (через горячие клавиши)
+                System.out.println("Sidebar not available. Using alternative method...");
+                
+                // Нажать 'R' для выбора прямоугольника
+                WebElement canvas = driver.findElement(By.cssSelector(".geDiagramContainer"));
+                canvas.sendKeys("r"); // 'r' для прямоугольника
+                
+                // Ждем, пока инструмент активируется
+                Thread.sleep(500);
+            }
+            
+            // Клик на холст для создания фигуры
             WebElement canvas = driver.findElement(By.cssSelector(".geDiagramContainer"));
             canvas.click();
             System.out.println("Clicked on canvas");
-
-            Thread.sleep(1000); // Даем время на отрисовку
-
+            
+            Thread.sleep(1000);
+            
+            // Проверка добавления фигуры
             List<WebElement> canvasElements = driver.findElements(
                     By.xpath("//*[name()='svg']//*[name()='g' and @transform]")
             );
-
+            
             Assertions.assertTrue(canvasElements.size() > 0,
                     "Shape should be added to canvas. Found: " + canvasElements.size() + " elements");
-
+            
             System.out.println("✓ Shape successfully added to canvas");
             takeScreenshot("success");
-
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException("Interrupted during test", e);
+            
         } catch (Exception e) {
             takeScreenshot("error");
             System.err.println("Test failed: " + e.getMessage());
