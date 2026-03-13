@@ -34,7 +34,7 @@ public class DrawIoAddRectangleTest {
         options.addArguments("--remote-allow-origins=*");
 
         if ("true".equalsIgnoreCase(System.getenv("CI"))) {
-            options.addArguments("--headless=new");
+            options.addArguments("--headless");
         }
 
         WebDriverManager.chromedriver().setup();
