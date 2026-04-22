@@ -12,10 +12,6 @@ services:
     environment:
       - DRAWIO_CUSTOM_PLUGINS=true
       - 'DRAWIO_CONFIG={"plugins": ["plugins/comprehension.js"]}'
-    volumes:
-      - ./drawio/comprehension.js:/usr/local/tomcat/webapps/draw/plugins/comprehension.js:ro
-      - ./drawio/PreConfig.js:/usr/local/tomcat/webapps/draw/js/PreConfig.js:ro
-    user: "tomcat:tomcat"
     restart: unless-stopped
 
   # Сервис с Selenium Grid

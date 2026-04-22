@@ -1,11 +1,14 @@
-FROM jgraph/drawio:latest
+FROM jgraph/drawio:29.6.10
 
-# Копируем плагин
-COPY --chown=tomcat:tomcat comprehension.js /usr/local/tomcat/webapps/draw/plugins/
+# Создаем директории для плагинов
+RUN mkdir -p /usr/local/tomcat/webapps/draw/plugins
 
-COPY --chown=tomcat:tomcat PreConfig.js /usr/local/tomcat/webapps/draw/js/PreConfig.js
-COPY --chown=tomcat:tomcat PreConfig.js /usr/local/tomcat/webapps/draw/PreConfig.js
+# Копируем плагины без привязки к пользователю tomcat
+COPY comprehension.js /usr/local/tomcat/webapps/draw/plugins/comprehension.js
+COPY PreConfig.js /usr/local/tomcat/webapps/draw/js/PreConfig.js
 
 USER root
-RUN chmod 644 /usr/local/tomcat/webapps/draw/plugins/comprehension.js
+# Устанавливаем права на чтение для всех
+RUN chmod 644 /usr/local/tomcat/webapps/draw/plugins/comprehension.js && \
+    chmod 644 /usr/local/tomcat/webapps/draw/js/PreConfig.js
 USER tomcat
