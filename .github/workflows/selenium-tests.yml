@@ -69,7 +69,8 @@ jobs:
           DRAWIO_URL: http://localhost:8080/draw/?plugins=comprehension
           CI: "true"
           CHROME_OPTIONS: "--headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1920,1080"
-
+          MAVEN_OPTS: "-Dchrome.options=--headless=new"
+          
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4

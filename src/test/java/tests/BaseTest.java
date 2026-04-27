@@ -7,15 +7,29 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import java.time.Duration;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.junit.jupiter.api.*;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 public abstract class BaseTest {
 
     protected WebDriver driver;
     protected WebDriverWait wait;
-
+    protected static Path downloadDir;
     @BeforeEach
     void setUp() {
+        downloadDir = Paths.get(System.getProperty("user.dir"), "target", "downloads");
+        downloadDir.toFile().mkdirs();
+
+        System.out.println("Download directory: " + downloadDir.toAbsolutePath());
+
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--no-sandbox", "--disable-gpu");
+        // используем prefs для директории скачивания
+        java.util.Map<String, Object> prefs = new java.util.HashMap<>();
+        prefs.put("download.default_directory", downloadDir.toAbsolutePath().toString());
+        prefs.put("download.prompt_for_download", false);
+        prefs.put("download.directory_upgrade", true);
+        prefs.put("safebrowsing.enabled", true);
+        options.setExperimentalOption("prefs", prefs);
 
         driver = new ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(15));

@@ -22,7 +22,7 @@ public class NodeSuiteTest extends BaseTest {
         createBaseClass();
     }
 
-    /*// ---------- 1. Start Node ----------
+    // ---------- 1. Start Node ----------
     @Test
     void shouldCreateStartNode() {
         int before = canvas.countElements();
@@ -186,7 +186,7 @@ public class NodeSuiteTest extends BaseTest {
 
         assertTrue(canvas.hasNewElements(before));
     }
-*/
+
     // ---------- 11. Switch Case ----------
     @Test
     void shouldCreateSwitchCaseNode() {
