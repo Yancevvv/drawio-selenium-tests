@@ -50,4 +50,10 @@ public class ComplexNodeDialog {
                 By.xpath("//button[contains(text(),'Create')]")
         )).click();
     }
+
+    public void apply() {
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//button[contains(text(),'Apply')]")
+        )).click();
+    }
 }

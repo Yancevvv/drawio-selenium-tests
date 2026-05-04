@@ -1,6 +1,7 @@
 package tests;
 
 import org.openqa.selenium.*;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.chrome.ChromeDriver;
@@ -13,6 +14,7 @@ public abstract class BaseTest {
 
     protected WebDriver driver;
     protected WebDriverWait wait;
+    protected Actions actions;
     protected static Path downloadDir;
     @BeforeEach
     void setUp() {

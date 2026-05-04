@@ -33,4 +33,14 @@ public class TextAreaNodeDialog {
                 By.xpath("//button[contains(text(),'Create')]")
         )).click();
     }
+    public void apply() {
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//button[contains(text(),'Apply')]")
+        )).click();
+    }
+    public void save() {
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//button[contains(text(),'Save')]")
+        )).click();
+    }
 }
