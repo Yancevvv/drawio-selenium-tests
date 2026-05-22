@@ -1,0 +1,4 @@
+Test: TreeValidationFailureTest.shouldFailValidationWithInvalidModel
+Timestamp: 2026-05-22T20:45:21.486399400
+Tree file: D:\University\Diploma\drawio-selenium-tests\test-output\validation-failure\failure-1779471921297\invalid_tree.xml
+Error: Parameter specified as non-null is null: method its.model.definition.loqi.SyntaxErrorListener.syntaxError, parameter e

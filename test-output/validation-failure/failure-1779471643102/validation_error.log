@@ -1,0 +1,4 @@
+=== Validation Error ===
+Timestamp: 2026-05-22T20:40:43.108942900
+Error type: java.lang.RuntimeException
+Error message: invalid_domain.loqi not found in resources

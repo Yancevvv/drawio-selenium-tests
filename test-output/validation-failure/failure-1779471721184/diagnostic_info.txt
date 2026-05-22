@@ -1,0 +1,4 @@
+Test: TreeValidationFailureTest.shouldFailValidationWithInvalidModel
+Timestamp: 2026-05-22T20:42:01.394121900
+Tree file: D:\University\Diploma\drawio-selenium-tests\test-output\validation-failure\failure-1779471721184\invalid_tree.xml
+Error: null

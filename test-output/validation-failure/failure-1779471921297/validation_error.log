@@ -1,0 +1,4 @@
+=== Validation Error ===
+Timestamp: 2026-05-22T20:45:21.483397600
+Error type: java.lang.NullPointerException
+Error message: Parameter specified as non-null is null: method its.model.definition.loqi.SyntaxErrorListener.syntaxError, parameter e

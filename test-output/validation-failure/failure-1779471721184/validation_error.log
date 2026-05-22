@@ -1,0 +1,4 @@
+=== Validation Error ===
+Timestamp: 2026-05-22T20:42:01.390101900
+Error type: org.antlr.v4.runtime.NoViableAltException
+Error message: null

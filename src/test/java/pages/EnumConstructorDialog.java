@@ -49,7 +49,7 @@ public class EnumConstructorDialog {
     public void addValue(String value) {
 
         if (!firstValueAdded) {
-            // Первое значение: заполняем существующее поле Value (второе на странице)
+            // Первое значение: заполняем существующее поле Value
             WebElement valueInput = getValueInputForCurrentEnum();
 
             ((JavascriptExecutor) driver).executeScript(

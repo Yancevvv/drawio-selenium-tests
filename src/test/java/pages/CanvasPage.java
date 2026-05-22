@@ -40,7 +40,7 @@ public class CanvasPage {
         }
         throw new IndexOutOfBoundsException("Element index " + index + " out of range");
     }
-    /** Выбирает элемент по индексу — корректно, через JS-клик */
+    /** Выбирает элемент по индексу, через JS-клик */
     public void selectElementByIndex(int index) {
         WebElement element = getElementByIndex(index);
 
@@ -52,7 +52,7 @@ public class CanvasPage {
 
         try { Thread.sleep(300); } catch (InterruptedException ignored) {}
 
-        // Отправляем событие клика
+        // Отправление событие клика
         ((JavascriptExecutor) driver).executeScript(
                 "var evt = new MouseEvent('click', {bubbles: true, cancelable: true, view: window});" +
                         "arguments[0].dispatchEvent(evt);",

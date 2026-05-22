@@ -1,0 +1,4 @@
+Test: TreeValidationFailureTest.shouldFailValidationWithInvalidModel
+Timestamp: 2026-05-22T20:48:01.461914900
+Tree file: D:\University\Diploma\drawio-selenium-tests\test-output\validation-failure\failure-1779472080150\invalid_tree.xml
+Error: No class of name 'token' found in domain, but it was declared as a type for variable in DecisionTree

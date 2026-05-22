@@ -1,0 +1,4 @@
+Test: TreeValidationFailureTest.shouldFailValidationWithInvalidModel
+Timestamp: 2026-05-22T20:40:43.111948200
+Tree file: D:\University\Diploma\drawio-selenium-tests\test-output\validation-failure\failure-1779471643102\invalid_tree.xml
+Error: invalid_domain.loqi not found in resources

@@ -1,0 +1,4 @@
+=== Validation Error ===
+Timestamp: 2026-05-22T20:48:01.457918600
+Error type: its.model.definition.DomainNonConformityException
+Error message: No class of name 'token' found in domain, but it was declared as a type for variable in DecisionTree

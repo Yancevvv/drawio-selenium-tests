@@ -25,12 +25,95 @@ public class TreeCreationTest extends BaseTest {
 
     @Test
     void shouldCreateFullDecisionTree() throws Exception {
+        // === Создание дерева ===
+        createDecisionTree();
+        // =================== Экспорт дерева и валидация через DomainSolvingModel ===================
 
+        // Открытие меню Export и выбор tree
+        ExportConstructorsPage exportMenu = new ExportConstructorsPage(driver, wait);
+        exportMenu.openExportTree();
+
+        // Загрузка файла
+        Path treePath = FileDownloadUtil.waitForDownload(downloadDir.toString(), ".xml", 15);
+        File treeFile = treePath.toFile();
+
+        assertTrue(treeFile.exists(), "Tree XML file should exist at: " + treePath);
+        assertTrue(treeFile.length() > 0, "Tree XML file should not be empty");
+
+        System.out.println("Tree file saved: " + treeFile.getAbsolutePath());
+        System.out.println("File size: " + treeFile.length() + " bytes");
+        // Загрузка эталонного XML
+        String expectedXml = new String(
+                getClass().getResourceAsStream("/expectedXml.xml").readAllBytes(),
+                StandardCharsets.UTF_8
+        );
+
+        // Чтение фактического XML
+        String actualXml = Files.readString(treePath);
+
+        // Нормализазия
+        String normalizedExpected = expectedXml.replaceAll("\\s+", " ").trim();
+        String normalizedActual = actualXml.replaceAll("\\s+", " ").trim();
+
+        // Сравнение
+        assertEquals(normalizedExpected, normalizedActual,
+                "Generated tree XML should match expected structure");
+
+        // Создание временной директории для валидации
+        Path validationDir = Files.createTempDirectory("drawio-validation");
+        System.out.println("Validation directory: " + validationDir);
+
+        // Копирование tree.xml во временную директорию
+        Path copiedTreePath = validationDir.resolve("tree.xml");
+        Files.copy(treePath, copiedTreePath, StandardCopyOption.REPLACE_EXISTING);
+
+        try (InputStream domainLoqiStream = getClass().getResourceAsStream("/domain.loqi")) {
+            if (domainLoqiStream == null) {
+                throw new RuntimeException("domain.loqi not found in resources");
+            }
+            Path domainLoqiPath = validationDir.resolve("domain.loqi");
+            Files.copy(domainLoqiStream, domainLoqiPath, StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("domain.loqi copied from resources");
+        } catch (IOException e) {
+            fail("Failed to copy domain.loqi from resources: " + e.getMessage());
+        }
+
+        // Создание модели для валидации
+        try {
+            URI validationUri = validationDir.toUri();
+            DomainSolvingModel model = new DomainSolvingModel(
+                    validationUri.toURL(),
+                    DomainSolvingModel.BuildMethod.LOQI
+            );
+
+            // Валидация
+            model.validate();
+            System.out.println("Decision tree validated successfully!");
+
+        } catch (MalformedURLException e) {
+            fail("Invalid URL for directory: " + e.getMessage());
+        } catch (Exception e) {
+            System.err.println("Validation error: " + e.getMessage());
+            e.printStackTrace();
+
+            // Сохранение файлов для отладки
+            Path debugDir = Paths.get("target", "debug-validation");
+            Files.createDirectories(debugDir);
+            Files.copy(copiedTreePath, debugDir.resolve("tree.xml"), StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("Debug files saved to: " + debugDir);
+
+            fail("Tree validation failed: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Создаёт полное дерево решений (до экспорта)
+     */
+    protected void createDecisionTree() {
         MainMenuPage menu = new MainMenuPage(driver, wait);
         NodeConstructorsPage nodeMenu = new NodeConstructorsPage(driver, wait);
         CanvasPage canvas = new CanvasPage(driver);
         actions = new Actions(driver);
-        ExportConstructorsPage exportMenu = new ExportConstructorsPage(driver, wait);
         DialogHelper.close(driver);
 
         // =================== 0. Создание базового класса ===================
@@ -48,7 +131,6 @@ public class TreeCreationTest extends BaseTest {
 
         ScreenshotUtil.take(driver, "tree-start-node");
 
-        // смещение на холсте
         for (int i = 0; i < 7; i++) {
             actions.keyDown(Keys.SHIFT)
                     .sendKeys(Keys.ARROW_DOWN)
@@ -56,26 +138,21 @@ public class TreeCreationTest extends BaseTest {
                     .perform();
         }
 
-        // =================== 2. Добавление Action Node через ALT+SHIFT+↓ ===================
+        // =================== 2. Action Node ===================
         duplicateSelectedNodeDown();
-
         openConvertMenuAndClick("Convert to Action Node");
-
-        // ==== Edit → Edit value → ввод переменной y ====
         openEditValueDialog();
         new ActionNodeDialog(driver, wait)
                 .setText("X")
                 .setVariable("Y");
         clickApplyButton();
-
         ScreenshotUtil.take(driver, "tree-action-node");
-        setConnectionText("assignment",canvas.selectLastCreatedElement());
-        // Выделяем стрелку, чтобы вернуться к узлу
+        setConnectionText("assignment", canvas.selectLastCreatedElement());
         clickOnSelectedNode(canvas.selectLastCreatedElement());
         new Actions(driver).sendKeys(Keys.TAB).sendKeys(Keys.TAB).perform();
-        // =================== 3. Добавление Condition Node ===================
-        duplicateSelectedNodeDown();
 
+        // =================== 3. Condition Node ===================
+        duplicateSelectedNodeDown();
         openConvertMenuAndClick("Convert node in condition node");
         openEditValueDialog();
         new ComplexNodeDialog(driver, wait)
@@ -86,114 +163,33 @@ public class TreeCreationTest extends BaseTest {
                 .setText("Y is class:token")
                 .save();
         int conditionNodeIndex = canvas.getElementsCount() - 1;
-
-        setConnectionText("body",canvas.selectLastCreatedElement());
+        setConnectionText("body", canvas.selectLastCreatedElement());
         clickOnSelectedNode(canvas.selectLastCreatedElement());
         new Actions(driver).sendKeys(Keys.TAB).sendKeys(Keys.TAB).perform();
+
         // =================== 4. TRUE Node ===================
         canvas.selectElementByIndex(conditionNodeIndex);
         duplicateSelectedNodeDown();
-
         openConvertMenuAndClick("Convert to True Node");
-        
         ScreenshotUtil.take(driver, "tree-true-node");
-
-        setConnectionText("yes",canvas.selectLastCreatedElement());
+        setConnectionText("yes", canvas.selectLastCreatedElement());
         clickOnSelectedNode(canvas.selectLastCreatedElement());
         new Actions(driver).sendKeys(Keys.TAB).sendKeys(Keys.TAB).perform();
+
         // =================== 5. FALSE Node ===================
         clickOnSelectedNode(canvas.selectLastCreatedElement());
         focusPreviousElement();
         duplicateSelectedNodeRight();
-
         openConvertMenuAndClick("Convert to Node False");
-        
         ScreenshotUtil.take(driver, "tree-false-node");
-
         clickOnSelectedNode(canvas.selectLastCreatedElement());
         focusPreviousElement();
-        setConnectionText("no",canvas.selectLastCreatedElement());
+        setConnectionText("no", canvas.selectLastCreatedElement());
         selectFalseNodeValue();
         new Actions(driver).sendKeys(Keys.TAB).sendKeys(Keys.TAB).perform();
-        // =================== 6. Экспорт дерева и валидация через DomainSolvingModel ===================
-
-        // Открываем меню Export и выбираем tree
-        exportMenu.openExportTree();
-
-        // Ждем загрузки файла
-        Path treePath = FileDownloadUtil.waitForDownload(downloadDir.toString(), ".xml", 15);
-        File treeFile = treePath.toFile();
-
-        assertTrue(treeFile.exists(), "Tree XML file should exist at: " + treePath);
-        assertTrue(treeFile.length() > 0, "Tree XML file should not be empty");
-
-        System.out.println("Tree file saved: " + treeFile.getAbsolutePath());
-        System.out.println("File size: " + treeFile.length() + " bytes");
-        // Загружаем эталонный XML
-        String expectedXml = new String(
-                getClass().getResourceAsStream("/expectedXml.xml").readAllBytes(),
-                StandardCharsets.UTF_8
-        );
-
-        // Читаем фактический XML
-        String actualXml = Files.readString(treePath);
-
-        // Нормализуем
-        String normalizedExpected = expectedXml.replaceAll("\\s+", " ").trim();
-        String normalizedActual = actualXml.replaceAll("\\s+", " ").trim();
-
-        // Сравниваем
-        assertEquals(normalizedExpected, normalizedActual,
-                "Generated tree XML should match expected structure");
-
-        // Создаем временную директорию для валидации
-        Path validationDir = Files.createTempDirectory("drawio-validation");
-        System.out.println("Validation directory: " + validationDir);
-
-        // Копируем tree.xml во временную директорию
-        Path copiedTreePath = validationDir.resolve("tree.xml");
-        Files.copy(treePath, copiedTreePath, StandardCopyOption.REPLACE_EXISTING);
-
-        try (InputStream domainLoqiStream = getClass().getResourceAsStream("/domain.loqi")) {
-            if (domainLoqiStream == null) {
-                throw new RuntimeException("domain.loqi not found in resources");
-            }
-            Path domainLoqiPath = validationDir.resolve("domain.loqi");
-            Files.copy(domainLoqiStream, domainLoqiPath, StandardCopyOption.REPLACE_EXISTING);
-            System.out.println("domain.loqi copied from resources");
-        } catch (IOException e) {
-            fail("Failed to copy domain.loqi from resources: " + e.getMessage());
-        }
-
-        // Создаем модель для валидации
-        try {
-            URI validationUri = validationDir.toUri();
-            DomainSolvingModel model = new DomainSolvingModel(
-                    validationUri.toURL(),
-                    DomainSolvingModel.BuildMethod.LOQI
-            );
-
-            // Валидируем
-            model.validate();
-            System.out.println("Decision tree validated successfully!");
-
-        } catch (MalformedURLException e) {
-            fail("Invalid URL for directory: " + e.getMessage());
-        } catch (Exception e) {
-            System.err.println("Validation error: " + e.getMessage());
-            e.printStackTrace();
-
-            // Сохраняем файлы для отладки
-            Path debugDir = Paths.get("target", "debug-validation");
-            Files.createDirectories(debugDir);
-            Files.copy(copiedTreePath, debugDir.resolve("tree.xml"), StandardCopyOption.REPLACE_EXISTING);
-            System.out.println("Debug files saved to: " + debugDir);
-
-            fail("Tree validation failed: " + e.getMessage());
-        }
     }
 
-    // ======= ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ =======
+    // ======= Вспомогательные методы =======
 
     /** Копирование узла через Alt+Shift+↓ */
     private void duplicateSelectedNodeDown() {
@@ -217,7 +213,7 @@ public class TreeCreationTest extends BaseTest {
                 .perform();
     }
 
-    /** Convert Node → {text} */
+    /** Convert Node */
     private void openConvertMenuAndClick(String text) {
         wait.until(d -> d.findElement(By.xpath("//a[contains(text(),'Convert Node')]"))).click();
         wait.until(d -> d.findElement(By.xpath("//*[contains(text(),'" + text + "')]"))).click();
@@ -225,7 +221,7 @@ public class TreeCreationTest extends BaseTest {
 
     /** Переход Edit → Edit value */
     private void openEditValueDialog() {
-        // Находим ВСЕ кнопки "Edit"
+        // Находим все кнопки "Edit"
         java.util.List<WebElement> editButtons = wait.until(
                 ExpectedConditions.presenceOfAllElementsLocatedBy(
                         By.xpath("//a[contains(text(),'Edit')]")
@@ -277,22 +273,22 @@ public class TreeCreationTest extends BaseTest {
      * @param connectionText текст для ввода в поле "Human-readable text"
      */
     private void setConnectionText(String connectionText,WebElement node) {
-        // 1. Выделяем текущую стрелку
+        // 1. Выделение текущей стрелки
         clickOnSelectedNode(node);
         focusPreviousElement();  // переходим на стрелку (SHIFT+TAB)
-        focusPreviousElement();  // двойной SHIFT+TAB, если нужно
+        focusPreviousElement();  // двойной SHIFT+TAB
 
-        // 2. Открываем вкладку Edit → Edit value
+        // 2. Открытие вкладки Edit → Edit value
         openEditValueDialog();
 
-        // 3. Вводим текст
+        // 3. Ввод текста
         WebElement input = wait.until(d -> d.findElement(
                 By.cssSelector("input[placeholder='Human-readable text']")
         ));
         input.clear();
         input.sendKeys(connectionText);
 
-        // 4. Сохраняем
+        // 4. Сохранение
         WebElement saveButton = wait.until(d -> d.findElement(
                 By.xpath("//button[contains(text(),'Save')]")
         ));
@@ -304,12 +300,12 @@ public class TreeCreationTest extends BaseTest {
     private void selectFalseNodeValue() {
         openEditValueDialog();
         try {
-            // Ждем появления селекта
+            // Ожидание появления селекта
             WebElement selectElement = wait.until(ExpectedConditions.presenceOfElementLocated(
                     By.id("value_input")
             ));
 
-            // Создаем объект Select и выбираем значение "Not found"
+            // Создание объекта Select и выбор значения "Not found"
             Select dropdown = new Select(selectElement);
             dropdown.selectByVisibleText("False");
 
